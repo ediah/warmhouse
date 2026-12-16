@@ -1,0 +1,57 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "Пользователь", "")
+System_Ext(device, "Устройство", "")
+' System_Ext(tempapi, "Сервис проверки температуры", "Получает данные с датчиков температуры")
+
+' Контейнеры системы
+System_Boundary(system, "Умный дом") {
+    Container_Boundary(deviceSys, "Управление устройствами") {
+        Container(deviceApi, "Сервис управления устройствами", "Go", "")
+        ContainerDb(deviceDb, "База данных устройств", "PostgreSQL", "Хранит информацию об устройствах пользователей")
+    }
+
+    Container_Boundary(actionSys, "Управление сценариями") {
+        Container(actionApi, "Сервис управления сценариями", "Go", "")
+        ContainerDb(actionDb, "База данных сценариев", "PostgreSQL", "Хранит сценарии работы с устройствами")
+    }
+
+    Container_Boundary(stateSys, "Управление состояниями") {
+        Container(stateApi, "Сервис состояния устройств", "Go", "")
+        ContainerDb(stateDb, "База данных состояния устройств", "PostgreSQL", "Хранит историю изменения состояний устройств пользователей")
+    }
+    
+    ContainerQueue(broker, "Брокер событий", "Kafka / RabbitMQ", "Асинхронная шина")
+
+    Container_Boundary(loggingSys, "Телеметрия") {
+        Container(loggingApi, "Сервис логирования", "Go", "")
+        ContainerDb(loggingDb, "База данных логов", "PostgreSQL", "Хранит телеметрию")
+    }
+}
+
+Rel(user, device, "Владеет устройством")
+
+Rel(user, deviceApi, "Подключает устройства")
+Rel(user, actionApi, "Устанавливает сценарии работы устройств")
+Rel(user, loggingApi, "Читает телеметрию")
+
+Rel(device, deviceApi, "Подключается к системе")
+
+Rel(stateApi, device, "Меняет состояние")
+Rel(device, stateApi, "Передаёт показатели")
+
+Rel(stateApi, broker, "Публикует обновления состояний", "async")
+Rel(broker, actionApi, "Доставляет обновления состояний", "async")
+
+Rel(actionApi, broker, "Публикует сценарные обновления состояний", "async")
+Rel(broker, stateApi, "Доставляет сценарные обновления состояний", "async")
+
+Rel(actionApi, loggingApi, "Отправляет логи")
+
+Rel(deviceApi, deviceDb, "Сохраняет данные")
+Rel(actionApi, actionDb, "Сохраняет данные")
+Rel(stateApi, stateDb, "Сохраняет данные")
+Rel(loggingApi, loggingDb, "Сохраняет данные")
+
+@enduml

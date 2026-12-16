@@ -1,0 +1,35 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container_Boundary(system, "Управление сценариями") {
+    Container(actionApi, "Сервис управления сценариями") {
+        Component(api, "API", "Создание, обновление, удаление сценариев")
+        Component(stRec, "StateReceiver", "Получение обновлений состояния устройств")
+        Component(stUpd, "StateUpdater", "Обновление состояния устройств по сценарию")
+        Component(acRun, "ActionRunner", "Запуск сценариев")
+        Component(acLog, "ActionLogger", "Отправка телеметрии")
+        Component(repLayer, "Компонент хранения", "Логика доступа к данным")
+    }
+
+    ContainerDb(actionDb, "База данных сценариев", "PostgreSQL", "Хранит сценарии работы с устройствами")
+}
+
+Container_Ext(stateApi, "Сервис состояния устройств", "Go", "")
+Container_Ext(loggingApi, "Сервис логирования", "Go", "")
+
+'Person(user, "Пользователь", "")
+'Rel(user, api, "Устанавливает сценарии работы устройств")
+
+Rel(stRec, acRun, "Уведомляет об обновлениях")
+Rel(acRun, stUpd, "Обновляет состояния")
+Rel(acRun, acLog, "Логирует события")
+Rel(acRun, repLayer, "Загружает сценарии")
+
+Rel(api, repLayer, "Использует")
+Rel(repLayer, actionDb, "Сохраняет данные")
+
+Rel(stateApi, stRec, "Отправляет обновления состояний")
+Rel(stUpd, stateApi, "Отправляет обновления состояний")
+Rel(acLog, loggingApi, "Отправляет логи")
+
+@enduml

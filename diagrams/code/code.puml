@@ -1,0 +1,43 @@
+@startuml
+
+class DeviceStateEvent {
+  +DeviceID : int
+  +IsSwitchedOn : bool
+  +Value : float
+  +ChangedAt : time.Time
+}
+
+class StateReceiver {
+  +HandleStateChanged(event : DeviceStateEvent) : error
+}
+
+class ActionRunner {
+  +Run(event : DeviceStateEvent) : error
+}
+
+class ScenarioVersion {
+  +ID : int
+  +ScenarioID : int
+  +Script : string
+}
+
+class ScenarioRepository {
+  +FindActiveVersion(scenarioID : int) : ScenarioVersion
+}
+
+class StateUpdater {
+  +UpdateState(event : DeviceStateEvent) : error
+}
+
+class ActionLogger {
+  +Log(scenarioVersionID : int, message : string) : error
+}
+
+StateReceiver ..> DeviceStateEvent : принимает
+StateReceiver ..> ActionRunner : вызывает
+ActionRunner ..> ScenarioRepository : загружает сценарий
+ScenarioRepository ..> ScenarioVersion : возвращает
+ActionRunner ..> StateUpdater : обновляет состояние
+ActionRunner ..> ActionLogger : пишет телеметрию
+
+@enduml

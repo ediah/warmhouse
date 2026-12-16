@@ -1,0 +1,17 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(user, "Пользователь", "")
+System(system, "Умный дом", "Система для управления устройствами")
+System(device, "Устройство", "Устройство пользователя")
+' System_Ext(tempapi, "Сервис проверки температуры", "Получает данные с датчиков температуры")
+
+Rel(user, system, "Подключает устройства")
+Rel(user, device, "Владеет устройством")
+Rel(device, system, "Подключается к системе")
+Rel(device, system, "Передаёт показатели")
+Rel(system, device, "Меняет состояние")
+Rel(user, system, "Читает телеметрию")
+Rel(user, system, "Устанавливает сценарии работы с устройствами")
+' Rel(system, tempapi, "Получает данные о температуре")
+@enduml

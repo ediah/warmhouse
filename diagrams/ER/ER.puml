@@ -1,0 +1,102 @@
+@startuml
+
+entity user {
+  * id : INT <<PK>>
+  --
+  email   : VARCHAR(255) <<UNIQUE>>
+  name    : VARCHAR(64)
+  surname : VARCHAR(64)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity house {
+  * id      : INT <<PK>>
+  * user_id : INT <<FK>>
+  --
+  country : VARCHAR(64)
+  city    : VARCHAR(64)
+  street  : VARCHAR(64)
+  house_number : INT
+  building     : INT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity device_type { 
+  * id : INT <<PK>>
+  --
+  * name        : VARCHAR(64) <<UNIQUE>>
+  description : VARCHAR(255)
+}
+
+entity metric_type { 
+  * id : INT <<PK>>
+  --
+  * name        : VARCHAR(64) <<UNIQUE>>
+  description : VARCHAR(255)
+}
+
+' И при удалении устройства из дома, и при удалении сценария каскадно удаляем версии и
+' логи.
+
+entity device {
+  * id       : INT <<PK>>
+  * house_id : INT <<FK>>
+  * type_id  : INT <<FK>>
+  --
+  * name           : VARCHAR(64)
+  * serial_number  : VARCHAR(128) <<UNIQUE>>
+  * is_switched_on : BOOLEAN
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity scenario {
+  * id       : INT <<PK>>
+  * house_id : INT <<FK>>
+  --
+  * name       : VARCHAR(64)
+  * is_enabled : BOOLEAN
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity scenario_version {
+  * id          : INT <<PK>>
+  * scenario_id : INT <<FK>>
+  --
+  * script     : TEXT
+  * created_at : TIMESTAMP
+}
+
+entity device_log {
+  * id        : BIGINT <<PK>>
+  * device_id : INT <<FK>>
+  * metric_id : INT <<FK>>
+  --
+  * value     : DECIMAL(12,4)
+  * created_at : TIMESTAMP
+}
+
+entity scenario_log {
+  * id          : BIGINT <<PK>>
+  * scenario_version_id : INT <<FK>>
+  --
+  * level     : VARCHAR(16)
+  * message   : VARCHAR(255)
+  * created_at : TIMESTAMP
+}
+
+user        ||--o{ house     : "manages"
+house       ||--o{ device    : "includes"
+house       ||--o{ scenario  : "owns"
+device_type ||--o{ device    : "classifies"
+scenario    ||--|{ scenario_version : "has"
+device      ||--o{ device_log : "produces"
+metric_type ||--o{ device_log : "classifies"
+
+scenario_version ||--o{ scenario_log : "produces"
+
+
+@enduml
