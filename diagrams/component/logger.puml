@@ -1,0 +1,20 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container_Boundary(system, "Телеметрия") {
+    Container(loggerApi, "Сервис логирования") {
+        Component(api, "API", "Чтение/запись событий")
+        Component(repLayer, "Компонент хранения", "Логика доступа к данным")
+    }
+
+    ContainerDb(loggerDb, "База данных логов", "PostgreSQL", "Хранит телеметрию")
+}
+
+
+'Person(user, "Пользователь", "")
+'Rel(user, api, "Устанавливает сценарии работы устройств")
+
+Rel(api, repLayer, "Использует")
+Rel(repLayer, loggerDb, "Сохраняет данные")
+
+@enduml

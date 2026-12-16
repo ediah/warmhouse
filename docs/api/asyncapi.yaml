@@ -1,0 +1,50 @@
+asyncapi: '2.6.0'
+info:
+  title: Smart Home Event Bus
+  version: 1.0.0
+  description: Асинхронные события между сервисом состояний и сервисом сценариев.
+
+servers:
+  kafka:
+    url: kafka.smarthome.local:9092
+    protocol: kafka
+
+channels:
+  device.state.changed:
+    description: Событие изменения состояния устройства (публикует сервис состояния)
+    publish:
+      summary: Публикация обновления состояния
+      message:
+        $ref: '#/components/messages/DeviceStateChanged'
+
+  scenario.state.update:
+    description: Команда от сценария на изменение состояния устройства (публикует сервис сценариев)
+    publish:
+      summary: Публикация сценарной команды
+      message:
+        $ref: '#/components/messages/ScenarioStateUpdate'
+
+components:
+  messages:
+    DeviceStateChanged:
+      name: DeviceStateChanged
+      title: Состояние устройства изменилось
+      payload:
+        type: object
+        required: [device_id, is_switched_on, changed_at]
+        properties:
+          device_id: { type: integer, example: 10 }
+          is_switched_on: { type: boolean, example: true }
+          changed_at: { type: string, format: date-time }
+          reason: { type: string, example: "sensor_reading" }
+
+    ScenarioStateUpdate:
+      name: ScenarioStateUpdate
+      title: Сценарий требует изменить состояние устройства
+      payload:
+        type: object
+        required: [scenario_version_id, device_id, is_switched_on]
+        properties:
+          scenario_version_id: { type: integer, example: 55 }
+          device_id: { type: integer, example: 10 }
+          is_switched_on: { type: boolean, example: true }

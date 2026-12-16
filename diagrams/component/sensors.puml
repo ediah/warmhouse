@@ -1,0 +1,23 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container_Boundary(system, "Управление устройствами") {
+    Container(sensorApi, "Сервис управления устройствами") {
+        Component(api, "API", "Создание, обновление, удаление устройств")
+        Component(repLayer, "Компонент хранения", "Логика доступа к данным")
+    }
+
+    ContainerDb(sensorDb, "База данных устройств", "PostgreSQL", "Хранит информацию об устройствах пользователей")
+}
+
+
+Person(user, "Пользователь", "")
+System(sensor, "Устройство", "Устройство пользователя")
+
+Rel(user, api, "Подключает устройства")
+Rel(sensor, api, "Подключается к системе")
+
+Rel(api, repLayer, "Использует")
+Rel(repLayer, sensorDb, "Сохраняет данные")
+
+@enduml

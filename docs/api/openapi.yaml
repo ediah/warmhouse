@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: Smart Home API
+  version: 1.0.0
+  description: >
+    REST API для микросервисов умного дома: управление устройствами,
+    состояниями, сценариями и телеметрией.
+
+paths:
+  /api/v1/devices:
+    post:
+      summary: Подключить (зарегистрировать) устройство
+      tags: [Управление устройствами]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeviceRequest'
+            examples:
+              createDevice:
+                summary: Новое устройство в доме
+                value:
+                  house_id: 1
+                  type_id: 2
+                  name: "Лампа в гостиной"
+                  serial_number: "SN-00123"
+      responses:
+        '201':
+          description: Устройство успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                created:
+                  value:
+                    id: 10
+                    house_id: 1
+                    type_id: 2
+                    name: "Лампа в гостиной"
+                    serial_number: "SN-00123"
+                    is_switched_on: false
+                    created_at: "2026-12-15T10:00:00Z"
+                    updated_at: "2026-12-15T10:00:00Z"
+        '400':
+          description: Некорректные данные запроса
+        '409':
+          description: Устройство с таким serial_number уже существует
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /api/v1/devices/{deviceId}:
+    get:
+      summary: Получить информацию об устройстве
+      tags: [Управление устройствами]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 10
+      responses:
+        '200':
+          description: Информация об устройстве
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                found:
+                  value:
+                    id: 10
+                    house_id: 1
+                    type_id: 2
+                    name: "Лампа в гостиной"
+                    serial_number: "SN-00123"
+                    is_switched_on: true
+                    created_at: "2026-12-15T10:00:00Z"
+                    updated_at: "2026-12-15T10:05:00Z"
+        '404':
+          description: Устройство не найдено
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /api/v1/devices/{deviceId}/readings:
+    post:
+      summary: Принять показание датчика
+      tags: [Управление состояниями]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceReadingRequest'
+            examples:
+              temperature:
+                summary: Показание температуры
+                value:
+                  metric_id: 1
+                  value: 22.5
+                  unit: "°C"
+      responses:
+        '202':
+          description: Показание принято и поставлено в очередь на обработку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceReadingAccepted'
+              examples:
+                accepted:
+                  value:
+                    log_id: 1001
+                    device_id: 10
+                    metric_id: 1
+                    value: 22.5
+                    unit: "°C"
+                    created_at: "2026-12-15T10:10:00Z"
+        '400':
+          description: Некорректное значение или формат
+        '404':
+          description: Устройство не найдено
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /api/v1/scenarios/{scenarioId}/versions:
+    post:
+      summary: Создать новую версию сценария
+      tags: [Управление сценариями]
+      parameters:
+        - name: scenarioId
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScenarioVersionRequest'
+            examples:
+              newVersion:
+                value:
+                  script: "if (temp < 18) turn_on(heater)"
+      responses:
+        '201':
+          description: Новая версия сценария создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioVersion'
+              examples:
+                created:
+                  value:
+                    id: 55
+                    scenario_id: 5
+                    script: "if (temp < 18) turn_on(heater)"
+                    created_at: "2026-12-15T10:20:00Z"
+        '400':
+          description: Пустой или некорректный скрипт
+        '404':
+          description: Сценарий не найден
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /api/v1/telemetry/scenario-logs:
+    get:
+      summary: Получить логи выполнения сценариев
+      tags: [Телеметрия]
+      parameters:
+        - name: scenario_version_id
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 55
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [INFO, WARNING, ERROR]
+          example: ERROR
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+          example: 20
+      responses:
+        '200':
+          description: Список логов сценариев
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScenarioLog'
+              examples:
+                logs:
+                  value:
+                    - id: 9001
+                      scenario_version_id: 55
+                      level: INFO
+                      message: "Сценарий выполнен успешно"
+                      created_at: "2026-12-15T10:25:00Z"
+        '400':
+          description: Некорректные параметры запроса
+        '500':
+          description: Внутренняя ошибка сервера
+
+components:
+  schemas:
+    CreateDeviceRequest:
+      type: object
+      required: [house_id, type_id, name, serial_number]
+      properties:
+        house_id: { type: integer, example: 1 }
+        type_id: { type: integer, example: 2 }
+        name: { type: string, example: "Лампа в гостиной" }
+        serial_number: { type: string, example: "SN-00123" }
+
+    Device:
+      type: object
+      properties:
+        id: { type: integer, example: 10 }
+        house_id: { type: integer, example: 1 }
+        type_id: { type: integer, example: 2 }
+        name: { type: string, example: "Лампа в гостиной" }
+        serial_number: { type: string, example: "SN-00123" }
+        is_switched_on: { type: boolean, example: false }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    DeviceReadingRequest:
+      type: object
+      required: [metric_id, value, unit]
+      properties:
+        metric_id: { type: integer, example: 1 }
+        value: { type: number, format: double, example: 22.5 }
+        unit: { type: string, example: "°C" }
+
+    DeviceReadingAccepted:
+      type: object
+      properties:
+        log_id: { type: integer, example: 1001 }
+        device_id: { type: integer, example: 10 }
+        metric_id: { type: integer, example: 1 }
+        value: { type: number, format: double, example: 22.5 }
+        unit: { type: string, example: "°C" }
+        created_at: { type: string, format: date-time }
+
+    CreateScenarioVersionRequest:
+      type: object
+      required: [script]
+      properties:
+        script: { type: string, example: "if (temp < 18) turn_on(heater)" }
+
+    ScenarioVersion:
+      type: object
+      properties:
+        id: { type: integer, example: 55 }
+        scenario_id: { type: integer, example: 5 }
+        script: { type: string }
+        created_at: { type: string, format: date-time }
+
+    ScenarioLog:
+      type: object
+      properties:
+        id: { type: integer, example: 9001 }
+        scenario_version_id: { type: integer, example: 55 }
+        level: { type: string, enum: [INFO, WARNING, ERROR] }
+        message: { type: string, example: "Сценарий выполнен успешно" }
+        created_at: { type: string, format: date-time }
